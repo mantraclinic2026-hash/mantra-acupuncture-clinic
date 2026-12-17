@@ -14,10 +14,12 @@ import {
   HeartPulse,
   FolderPlus,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { ConditionItem } from '@/lib/types';
 import { upsertConditionAction, deleteConditionAction } from '@/lib/actions/admin';
 import ImageUploader from './ImageUploader';
 import ImageFallback from '@/components/public/ImageFallback';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 export const STANDARD_CATEGORIES = [
   'Pain',
@@ -44,9 +46,13 @@ interface ConditionsManagerProps {
 }
 
 export default function ConditionsManager({ initialConditions }: ConditionsManagerProps) {
+  const router = useRouter();
   const [editingCondition, setEditingCondition] = useState<Partial<ConditionItem> | null>(null);
+  const [conditionToDelete, setConditionToDelete] = useState<ConditionItem | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState<string>('all');
 
@@ -78,6 +84,7 @@ export default function ConditionsManager({ initialConditions }: ConditionsManag
       const formData = new FormData(e.currentTarget);
       await upsertConditionAction(formData);
       setEditingCondition(null);
+      router.refresh();
     } catch (err: unknown) {
       setSaveError(err instanceof Error ? err.message : 'Failed to save condition');
     } finally {
@@ -85,9 +92,18 @@ export default function ConditionsManager({ initialConditions }: ConditionsManag
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this condition point?')) {
-      await deleteConditionAction(id);
+  const handleConfirmDelete = async () => {
+    if (!conditionToDelete) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteConditionAction(conditionToDelete.id);
+      setConditionToDelete(null);
+      router.refresh();
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete condition point');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -304,8 +320,11 @@ export default function ConditionsManager({ initialConditions }: ConditionsManag
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={() => handleDelete(item.id)}
-                            className="p-1.5 rounded-lg bg-[#FAF2EB] border border-[#E6DFD3] text-red-600 hover:bg-red-50 transition-colors"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setConditionToDelete(item);
+                            }}
+                            className="p-1.5 rounded-lg bg-[#FAF2EB] border border-[#E6DFD3] text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                             aria-label="Delete Condition Point"
                             title="Delete Point"
                           >
@@ -499,6 +518,24 @@ export default function ConditionsManager({ initialConditions }: ConditionsManag
           </div>
         </div>
       )}
+      <ConfirmDeleteModal
+        isOpen={!!conditionToDelete}
+        title="Delete Condition Point?"
+        description={
+          <>
+            Are you sure you want to delete{' '}
+            <span className="font-bold text-[#1B3B2B]">“{conditionToDelete?.title}”</span>? Any
+            uploaded Cloudinary image for this condition will also be removed.
+          </>
+        }
+        isDeleting={isDeleting}
+        error={deleteError}
+        onCancel={() => {
+          setConditionToDelete(null);
+          setDeleteError(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

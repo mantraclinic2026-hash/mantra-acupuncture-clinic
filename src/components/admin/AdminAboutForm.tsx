@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Save, Plus, Trash2, BookOpen, Clock, Edit2, X, Loader2, AlertCircle } from 'lucide-react';
 import { AboutContent, TreatmentProcessStep } from '@/lib/types';
 import { updateAboutAction, upsertProcessStepAction, deleteProcessStepAction } from '@/lib/actions/admin';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 interface AdminAboutFormProps {
   about: AboutContent;
@@ -11,6 +13,7 @@ interface AdminAboutFormProps {
 }
 
 export default function AdminAboutForm({ about, steps }: AdminAboutFormProps) {
+  const router = useRouter();
   // About Section State
   const [isEditingAbout, setIsEditingAbout] = useState(false);
   const [currentAbout, setCurrentAbout] = useState<AboutContent>(about);
@@ -19,6 +22,9 @@ export default function AdminAboutForm({ about, steps }: AdminAboutFormProps) {
 
   // Treatment Process Steps State
   const [editingStep, setEditingStep] = useState<Partial<TreatmentProcessStep> | null>(null);
+  const [stepToDelete, setStepToDelete] = useState<TreatmentProcessStep | null>(null);
+  const [isDeletingStep, setIsDeletingStep] = useState(false);
+  const [deleteStepError, setDeleteStepError] = useState<string | null>(null);
   const [isSavingStep, setIsSavingStep] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
 
@@ -394,12 +400,12 @@ export default function AdminAboutForm({ about, steps }: AdminAboutFormProps) {
                 {step.id && !step.id.startsWith('default') && (
                   <button
                     type="button"
-                    onClick={async () => {
-                      if (confirm('Delete this step?')) {
-                        await deleteProcessStepAction(step.id);
-                      }
+                    onClick={() => {
+                      setDeleteStepError(null);
+                      setStepToDelete(step);
                     }}
-                    className="p-1 text-red-500 hover:text-red-700"
+                    className="p-1 text-red-500 hover:text-red-700 cursor-pointer"
+                    aria-label="Delete Step"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -409,6 +415,38 @@ export default function AdminAboutForm({ about, steps }: AdminAboutFormProps) {
           ))}
         </div>
       </div>
+
+      <ConfirmDeleteModal
+        isOpen={!!stepToDelete}
+        title="Delete Process Step?"
+        description={
+          <>
+            Are you sure you want to delete step{' '}
+            <span className="font-bold text-[#1B3B2B]">“{stepToDelete?.title}”</span>? This
+            action cannot be undone.
+          </>
+        }
+        isDeleting={isDeletingStep}
+        error={deleteStepError}
+        onCancel={() => {
+          setStepToDelete(null);
+          setDeleteStepError(null);
+        }}
+        onConfirm={async () => {
+          if (!stepToDelete) return;
+          setIsDeletingStep(true);
+          setDeleteStepError(null);
+          try {
+            await deleteProcessStepAction(stepToDelete.id);
+            setStepToDelete(null);
+            router.refresh();
+          } catch (err: unknown) {
+            setDeleteStepError(err instanceof Error ? err.message : 'Failed to delete step');
+          } finally {
+            setIsDeletingStep(false);
+          }
+        }}
+      />
     </div>
   );
 }

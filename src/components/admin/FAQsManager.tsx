@@ -1,16 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, Edit2, Trash2, Save, X } from 'lucide-react';
 import { FAQItem } from '@/lib/types';
 import { upsertFAQAction, deleteFAQAction } from '@/lib/actions/admin';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 interface FAQsManagerProps {
   initialFAQs: FAQItem[];
 }
 
 export default function FAQsManager({ initialFAQs }: FAQsManagerProps) {
+  const router = useRouter();
   const [editingFAQ, setEditingFAQ] = useState<Partial<FAQItem> | null>(null);
+  const [faqToDelete, setFaqToDelete] = useState<FAQItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const startNewFAQ = () => {
     setEditingFAQ({
@@ -26,9 +32,18 @@ export default function FAQsManager({ initialFAQs }: FAQsManagerProps) {
     setEditingFAQ(item);
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this FAQ?')) {
-      await deleteFAQAction(id);
+  const handleConfirmDelete = async () => {
+    if (!faqToDelete) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteFAQAction(faqToDelete.id);
+      setFaqToDelete(null);
+      router.refresh();
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete FAQ');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -70,8 +85,12 @@ export default function FAQsManager({ initialFAQs }: FAQsManagerProps) {
                 <Edit2 className="w-4 h-4" />
               </button>
               <button
-                onClick={() => handleDelete(faq.id)}
-                className="p-2 rounded-xl bg-[#FAF2EB] border border-[#E6DFD3] text-red-600 hover:bg-red-50"
+                onClick={() => {
+                  setDeleteError(null);
+                  setFaqToDelete(faq);
+                }}
+                className="p-2 rounded-xl bg-[#FAF2EB] border border-[#E6DFD3] text-red-600 hover:bg-red-50 cursor-pointer"
+                aria-label="Delete FAQ"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -170,6 +189,25 @@ export default function FAQsManager({ initialFAQs }: FAQsManagerProps) {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        isOpen={!!faqToDelete}
+        title="Delete FAQ?"
+        description={
+          <>
+            Are you sure you want to delete the FAQ{' '}
+            <span className="font-bold text-[#1B3B2B]">“{faqToDelete?.question}”</span>? This
+            action cannot be undone.
+          </>
+        }
+        isDeleting={isDeleting}
+        error={deleteError}
+        onCancel={() => {
+          setFaqToDelete(null);
+          setDeleteError(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
 
     </div>
   );

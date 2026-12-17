@@ -4,7 +4,17 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { requireAdmin } from '@/lib/supabase/admin-auth';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { InquiryStatus, Practitioner } from '@/lib/types';
-import { deleteCloudinaryImage } from '@/lib/cloudinary/client';
+import {
+  cleanupUnusedCloudinaryAsset as cleanupReplacedOrDeletedCloudinaryAsset,
+  extractCloudinaryPublicId,
+} from '@/lib/cloudinary/client';
+
+const GALLERY_MAX_IMAGES = 50;
+
+function extractMobileBannerFromAlt(alt?: string | null): string | null {
+  if (!alt || !alt.includes('__MOBILE_BANNER__:')) return null;
+  return alt.split('__MOBILE_BANNER__:')[1]?.trim() || null;
+}
 
 function isValidUUID(val?: string | null): val is string {
   if (!val || val === 'default') return false;
@@ -105,15 +115,36 @@ export async function updateHeroAction(formData: FormData): Promise<void> {
   const rawId = formData.get('id')?.toString();
   let targetId = isValidUUID(rawId) ? rawId : null;
   let error;
+  let oldDesktopUrl: string | null = null;
+  let oldMobileUrl: string | null = null;
+  let existingAlt: string | null = null;
 
   if (!targetId) {
     const { data: existing } = await supabase
       .from('hero_sections')
-      .select('id')
+      .select('*')
       .limit(1)
       .maybeSingle();
     if (existing?.id) {
       targetId = existing.id;
+      oldDesktopUrl = existing.hero_image_url || null;
+      existingAlt = existing.hero_image_alt || null;
+      oldMobileUrl =
+        ((existing as Record<string, unknown>).hero_mobile_image_url as string | null | undefined) ||
+        extractMobileBannerFromAlt(existing.hero_image_alt);
+    }
+  } else {
+    const { data: existing } = await supabase
+      .from('hero_sections')
+      .select('*')
+      .eq('id', targetId)
+      .maybeSingle();
+    if (existing) {
+      oldDesktopUrl = existing.hero_image_url || null;
+      existingAlt = existing.hero_image_alt || null;
+      oldMobileUrl =
+        ((existing as Record<string, unknown>).hero_mobile_image_url as string | null | undefined) ||
+        extractMobileBannerFromAlt(existing.hero_image_alt);
     }
   }
 
@@ -121,9 +152,12 @@ export async function updateHeroAction(formData: FormData): Promise<void> {
     const res = await supabase.from('hero_sections').update(payload).eq('id', targetId);
     if (res.error && res.error.message.includes('hero_mobile_image_url')) {
       delete payload.hero_mobile_image_url;
-      if (hero_mobile_image_url) {
-        payload.hero_image_alt = `Mantra Acupuncture Clinic treatment environment __MOBILE_BANNER__:${hero_mobile_image_url}`;
-      }
+      const baseAlt = existingAlt
+        ? existingAlt.split('__MOBILE_BANNER__:')[0].trim()
+        : 'Mantra Acupuncture Clinic treatment environment';
+      payload.hero_image_alt = hero_mobile_image_url
+        ? `${baseAlt} __MOBILE_BANNER__:${hero_mobile_image_url}`
+        : baseAlt;
       ({ error } = await supabase.from('hero_sections').update(payload).eq('id', targetId));
     } else {
       error = res.error;
@@ -143,6 +177,9 @@ export async function updateHeroAction(formData: FormData): Promise<void> {
 
   if (error) throw new Error(`Failed to update hero: ${error.message}`);
 
+  await cleanupReplacedOrDeletedCloudinaryAsset(oldDesktopUrl, hero_image_url);
+  await cleanupReplacedOrDeletedCloudinaryAsset(oldMobileUrl, hero_mobile_image_url);
+
   revalidatePath('/', 'layout');
   revalidatePath('/admin/hero');
 }
@@ -154,9 +191,13 @@ export async function updateHeroMobileBannerAction(mobileImageUrl: string | null
 
   const { data: existing } = await supabase
     .from('hero_sections')
-    .select('id, hero_image_alt')
+    .select('*')
     .limit(1)
     .maybeSingle();
+
+  const oldMobileUrl =
+    ((existing as Record<string, unknown> | null)?.hero_mobile_image_url as string | null | undefined) ||
+    extractMobileBannerFromAlt(existing?.hero_image_alt);
 
   const payload: Record<string, unknown> = {
     hero_mobile_image_url: mobileImageUrl,
@@ -195,6 +236,8 @@ export async function updateHeroMobileBannerAction(mobileImageUrl: string | null
   }
 
   if (error) throw new Error(`Failed to update mobile banner: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(oldMobileUrl, mobileImageUrl);
 
   revalidatePath('/', 'layout');
   revalidatePath('/admin/hero');
@@ -324,6 +367,16 @@ export async function upsertServiceAction(formData: FormData): Promise<void> {
     }
   }
 
+  let oldImageUrl: string | null = null;
+  if (targetId) {
+    const { data: existing } = await supabase
+      .from('services')
+      .select('image_url')
+      .eq('id', targetId)
+      .maybeSingle();
+    oldImageUrl = existing?.image_url || null;
+  }
+
   let error;
   if (targetId) {
     ({ error } = await supabase.from('services').update(payload).eq('id', targetId));
@@ -332,6 +385,8 @@ export async function upsertServiceAction(formData: FormData): Promise<void> {
   }
 
   if (error) throw new Error(`Failed to save service: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(oldImageUrl, payload.image_url);
 
   revalidatePath('/');
   revalidatePath('/treatments');
@@ -342,8 +397,16 @@ export async function upsertServiceAction(formData: FormData): Promise<void> {
 export async function deleteServiceAction(id: string): Promise<void> {
   await requireAdmin();
   const supabase = await createServerSupabaseClient();
+  const { data: existing } = await supabase
+    .from('services')
+    .select('image_url')
+    .eq('id', id)
+    .maybeSingle();
+
   const { error } = await supabase.from('services').delete().eq('id', id);
   if (error) throw new Error(`Failed to delete service: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(existing?.image_url, null);
 
   revalidatePath('/');
   revalidatePath('/treatments');
@@ -381,6 +444,16 @@ export async function upsertConditionAction(formData: FormData): Promise<void> {
     }
   }
 
+  let oldImageUrl: string | null = null;
+  if (targetId) {
+    const { data: existing } = await supabase
+      .from('conditions')
+      .select('image_url')
+      .eq('id', targetId)
+      .maybeSingle();
+    oldImageUrl = existing?.image_url || null;
+  }
+
   let error;
   if (targetId) {
     ({ error } = await supabase.from('conditions').update(payload).eq('id', targetId));
@@ -389,6 +462,8 @@ export async function upsertConditionAction(formData: FormData): Promise<void> {
   }
 
   if (error) throw new Error(`Failed to save condition: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(oldImageUrl, payload.image_url);
 
   revalidatePath('/');
   revalidatePath('/conditions');
@@ -400,8 +475,16 @@ export async function upsertConditionAction(formData: FormData): Promise<void> {
 export async function deleteConditionAction(id: string): Promise<void> {
   await requireAdmin();
   const supabase = await createServerSupabaseClient();
+  const { data: existing } = await supabase
+    .from('conditions')
+    .select('image_url')
+    .eq('id', id)
+    .maybeSingle();
+
   const { error } = await supabase.from('conditions').delete().eq('id', id);
   if (error) throw new Error(`Failed to delete condition: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(existing?.image_url, null);
 
   revalidatePath('/');
   revalidatePath('/conditions');
@@ -499,6 +582,16 @@ export async function updatePractitionerAction(formData: FormData): Promise<{ su
     is_active: formData.get('is_active') === 'false' ? false : true,
   };
 
+  let oldProfileImageUrl: string | null = null;
+  if (targetId) {
+    const { data: existing } = await supabase
+      .from('practitioners')
+      .select('profile_image_url')
+      .eq('id', targetId)
+      .maybeSingle();
+    oldProfileImageUrl = existing?.profile_image_url || null;
+  }
+
   let error;
   let savedData: Practitioner | null = null;
 
@@ -513,6 +606,8 @@ export async function updatePractitionerAction(formData: FormData): Promise<{ su
   }
 
   if (error) throw new Error(`Failed to save practitioner: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(oldProfileImageUrl, payload.profile_image_url);
 
   try {
     updateTag('practitioners');
@@ -534,8 +629,16 @@ export async function deletePractitionerAction(id: string): Promise<void> {
   const targetId = isValidUUID(id) ? id : null;
 
   if (targetId) {
+    const { data: existing } = await supabase
+      .from('practitioners')
+      .select('profile_image_url')
+      .eq('id', targetId)
+      .maybeSingle();
+
     const { error } = await supabase.from('practitioners').delete().eq('id', targetId);
     if (error) throw new Error(`Failed to delete practitioner: ${error.message}`);
+
+    await cleanupReplacedOrDeletedCloudinaryAsset(existing?.profile_image_url, null);
   }
 
   try {
@@ -557,11 +660,13 @@ export async function upsertGalleryItemAction(formData: FormData): Promise<void>
 
   const rawId = formData.get('id')?.toString();
   const id = isValidUUID(rawId) ? rawId : null;
+  const imageUrl = formData.get('image_url')?.toString() || '';
+  const explicitPublicId = formData.get('image_public_id')?.toString() || null;
   const payload = {
     title: formData.get('title')?.toString() || '',
     category: formData.get('category')?.toString() || 'Clinic Environment',
-    image_url: formData.get('image_url')?.toString() || '',
-    image_public_id: formData.get('image_public_id')?.toString() || null,
+    image_url: imageUrl,
+    image_public_id: explicitPublicId || extractCloudinaryPublicId(imageUrl),
     image_alt: formData.get('image_alt')?.toString() || null,
     display_order: parseInt(formData.get('display_order')?.toString() || '0', 10),
     is_published: formData.get('is_published') === 'true',
@@ -571,7 +676,7 @@ export async function upsertGalleryItemAction(formData: FormData): Promise<void>
     throw new Error('Image URL is required for gallery items');
   }
 
-  // Enforce 12 gallery images limit to conserve storage (Cloudinary & Supabase)
+  // Enforce 50 gallery images limit to conserve storage (Cloudinary & Supabase)
   if (!id) {
     const { count, error: countError } = await supabase
       .from('gallery_items')
@@ -581,11 +686,21 @@ export async function upsertGalleryItemAction(formData: FormData): Promise<void>
       throw new Error(`Failed to check gallery item limit: ${countError.message}`);
     }
 
-    if ((count ?? 0) >= 12) {
+    if ((count ?? 0) >= GALLERY_MAX_IMAGES) {
       throw new Error(
-        'Maximum limit of 12 gallery images reached. To add a new image, please delete an older image first.'
+        `Maximum limit of ${GALLERY_MAX_IMAGES} gallery images reached. To add a new image, please delete an older image first.`
       );
     }
+  }
+
+  let oldAssetRef: string | null = null;
+  if (id) {
+    const { data: existing } = await supabase
+      .from('gallery_items')
+      .select('image_public_id, image_url')
+      .eq('id', id)
+      .maybeSingle();
+    oldAssetRef = existing?.image_public_id || existing?.image_url || null;
   }
 
   let error;
@@ -596,6 +711,9 @@ export async function upsertGalleryItemAction(formData: FormData): Promise<void>
   }
 
   if (error) throw new Error(`Failed to save gallery item: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(oldAssetRef, payload.image_url);
+
   revalidatePath('/');
   revalidatePath('/about');
   revalidatePath('/gallery');
@@ -608,16 +726,12 @@ export async function deleteGalleryItemAction(id: string): Promise<void> {
   await requireAdmin();
   const supabase = await createServerSupabaseClient();
 
-  // Fetch the item to delete its image from Cloudinary to free storage
+  // Fetch the item before deletion so we can clean up its image from Cloudinary
   const { data: item } = await supabase
     .from('gallery_items')
-    .select('image_public_id')
+    .select('image_public_id, image_url')
     .eq('id', id)
     .maybeSingle();
-
-  if (item?.image_public_id) {
-    await deleteCloudinaryImage(item.image_public_id);
-  }
 
   const { error } = await supabase
     .from('gallery_items')
@@ -625,6 +739,12 @@ export async function deleteGalleryItemAction(id: string): Promise<void> {
     .eq('id', id);
 
   if (error) throw new Error(`Failed to delete gallery item: ${error.message}`);
+
+  await cleanupReplacedOrDeletedCloudinaryAsset(
+    item?.image_public_id || item?.image_url,
+    null
+  );
+
   revalidatePath('/');
   revalidatePath('/about');
   revalidatePath('/gallery');
