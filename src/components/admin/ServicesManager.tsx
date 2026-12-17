@@ -1,19 +1,25 @@
 'use client';
 import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, Save, X, ExternalLink, Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Plus, Edit2, Trash2, Save, X, Loader2 } from 'lucide-react';
 import { ServiceItem } from '@/lib/types';
 import { upsertServiceAction, deleteServiceAction } from '@/lib/actions/admin';
 import ImageUploader from './ImageUploader';
 import ImageFallback from '@/components/public/ImageFallback';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 interface ServicesManagerProps {
   initialServices: ServiceItem[];
 }
 
 export default function ServicesManager({ initialServices }: ServicesManagerProps) {
+  const router = useRouter();
   const [editingService, setEditingService] = useState<Partial<ServiceItem> | null>(null);
+  const [serviceToDelete, setServiceToDelete] = useState<ServiceItem | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const startNewService = () => {
@@ -44,6 +50,7 @@ export default function ServicesManager({ initialServices }: ServicesManagerProp
       const formData = new FormData(e.currentTarget);
       await upsertServiceAction(formData);
       setEditingService(null);
+      router.refresh();
     } catch (err: unknown) {
       setSaveError(err instanceof Error ? err.message : 'Failed to save service');
     } finally {
@@ -51,9 +58,18 @@ export default function ServicesManager({ initialServices }: ServicesManagerProp
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this service?')) {
-      await deleteServiceAction(id);
+  const handleConfirmDelete = async () => {
+    if (!serviceToDelete) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteServiceAction(serviceToDelete.id);
+      setServiceToDelete(null);
+      router.refresh();
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete service');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -139,8 +155,11 @@ export default function ServicesManager({ initialServices }: ServicesManagerProp
                   <Edit2 className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => handleDelete(service.id)}
-                  className="p-2 rounded-xl bg-[#FAF2EB] border border-[#E6DFD3] text-red-600 hover:bg-red-50"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setServiceToDelete(service);
+                  }}
+                  className="p-2 rounded-xl bg-[#FAF2EB] border border-[#E6DFD3] text-red-600 hover:bg-red-50 cursor-pointer"
                   aria-label="Delete Service"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -276,6 +295,25 @@ export default function ServicesManager({ initialServices }: ServicesManagerProp
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        isOpen={!!serviceToDelete}
+        title="Delete Service?"
+        description={
+          <>
+            Are you sure you want to delete{' '}
+            <span className="font-bold text-[#1B3B2B]">“{serviceToDelete?.title}”</span>? Any
+            uploaded Cloudinary image for this service will also be removed.
+          </>
+        }
+        isDeleting={isDeleting}
+        error={deleteError}
+        onCancel={() => {
+          setServiceToDelete(null);
+          setDeleteError(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
 
     </div>
   );

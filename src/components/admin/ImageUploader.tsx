@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Upload, Check, AlertCircle, Loader2, X, Link as LinkIcon, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Upload, Check, AlertCircle, Loader2, X, Link as LinkIcon } from 'lucide-react';
 import ImageFallback from '@/components/public/ImageFallback';
 
 interface ImageUploaderProps {
@@ -9,6 +9,67 @@ interface ImageUploaderProps {
   onUploadSuccess: (url: string, publicId?: string) => void;
   label?: string;
   helperText?: string;
+}
+
+const MAX_DIMENSION = 1920;
+const WEBP_QUALITY = 0.82;
+
+async function compressImageToWebP(file: File): Promise<File> {
+  if (
+    file.type === 'image/svg+xml' ||
+    file.type === 'image/gif' ||
+    typeof document === 'undefined'
+  ) {
+    return file;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Failed to decode image'));
+      el.src = objectUrl;
+    });
+
+    const scale = Math.min(1, MAX_DIMENSION / Math.max(img.width || 1, img.height || 1));
+    const targetWidth = Math.max(1, Math.round(img.width * scale));
+    const targetHeight = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+
+    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+    const webpBlob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/webp', WEBP_QUALITY);
+    });
+
+    if (!webpBlob) return file;
+
+    // Keep original if it is already an optimal WebP smaller than re-encoded output
+    if (
+      file.type === 'image/webp' &&
+      scale === 1 &&
+      webpBlob.size >= file.size
+    ) {
+      return file;
+    }
+
+    const baseName = file.name.replace(/\.[^/.]+$/, '') || 'image';
+    return new File([webpBlob], `${baseName}.webp`, {
+      type: 'image/webp',
+      lastModified: Date.now(),
+    });
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export default function ImageUploader({
@@ -27,12 +88,28 @@ export default function ImageUploader({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragCounterRef = useRef(0);
+  const sessionPublicIdRef = useRef<string | null>(null);
 
   if (currentUrl !== prevUrl) {
     setPrevUrl(currentUrl);
     setPreview(currentUrl || null);
     setUrlInput(currentUrl || '');
   }
+
+  useEffect(() => {
+    if (!currentUrl) {
+      sessionPublicIdRef.current = null;
+    }
+  }, [currentUrl]);
+
+  const cleanupUnsavedSessionUpload = (publicIdToDelete: string | null) => {
+    if (!publicIdToDelete) return;
+    fetch('/api/admin/upload', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ publicId: publicIdToDelete }),
+    }).catch(() => {});
+  };
 
   const uploadFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -44,8 +121,12 @@ export default function ImageUploader({
     setError(null);
 
     try {
+      const compressedFile = await compressImageToWebP(file);
+      if (compressedFile.size > 10 * 1024 * 1024) {
+        throw new Error('Image exceeds Cloudinary 10 MB upload limit even after compression. Please use a smaller file.');
+      }
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', compressedFile);
 
       const res = await fetch('/api/admin/upload', {
         method: 'POST',
@@ -57,6 +138,11 @@ export default function ImageUploader({
       if (!res.ok || !data.url) {
         throw new Error(data.error || 'Upload failed');
       }
+
+      if (sessionPublicIdRef.current && sessionPublicIdRef.current !== data.publicId) {
+        cleanupUnsavedSessionUpload(sessionPublicIdRef.current);
+      }
+      sessionPublicIdRef.current = data.publicId || null;
 
       setPreview(data.url);
       setUrlInput(data.url);
@@ -123,11 +209,19 @@ export default function ImageUploader({
   const handleManualUrlApply = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const clean = urlInput.trim();
+    if (sessionPublicIdRef.current) {
+      cleanupUnsavedSessionUpload(sessionPublicIdRef.current);
+      sessionPublicIdRef.current = null;
+    }
     setPreview(clean || null);
     onUploadSuccess(clean);
   };
 
   const handleClear = () => {
+    if (sessionPublicIdRef.current) {
+      cleanupUnsavedSessionUpload(sessionPublicIdRef.current);
+      sessionPublicIdRef.current = null;
+    }
     setPreview(null);
     setUrlInput('');
     onUploadSuccess('');
@@ -192,8 +286,8 @@ export default function ImageUploader({
         {uploading ? (
           <div className="py-4 flex flex-col items-center gap-2 text-[#1B3B2B]">
             <Loader2 className="w-8 h-8 text-[#C5A059] animate-spin" />
-            <p className="text-xs font-semibold">Uploading image to Cloudinary...</p>
-            <p className="text-[11px] text-[#586962]">Optimizing & storing asset securely</p>
+            <p className="text-xs font-semibold">Compressing to WebP &amp; uploading to Cloudinary...</p>
+            <p className="text-[11px] text-[#586962]">Optimizing &amp; storing asset securely</p>
           </div>
         ) : isDragging ? (
           <div className="py-4 flex flex-col items-center gap-2 text-[#1B3B2B]">
@@ -218,7 +312,7 @@ export default function ImageUploader({
                 <span className="text-[#C5A059] underline underline-offset-2">Click to browse</span> or drag and drop image here
               </p>
               <p className="text-[11px] text-[#586962]">
-                Supports PNG, JPG, WEBP, SVG • Fast Cloudinary processing
+                Supports PNG, JPG, WEBP, SVG • Auto WebP compression &amp; Cloudinary storage
               </p>
             </div>
           </div>

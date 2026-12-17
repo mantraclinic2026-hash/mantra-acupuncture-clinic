@@ -159,7 +159,7 @@ export default function GalleryShowcase({
     );
   }
 
-  const currentItem = filteredItems[currentIndex] || filteredItems[0];
+  const safeIndex = total > 0 ? Math.min(currentIndex, total - 1) : 0;
 
   return (
     <div className={`space-y-8 ${className}`}>
@@ -271,7 +271,7 @@ export default function GalleryShowcase({
             <div
               className="flex h-full transition-transform duration-500 ease-out"
               style={{
-                transform: `translateX(-${currentIndex * 100}%)`,
+                transform: `translateX(-${safeIndex * 100}%)`,
               }}
             >
               {filteredItems.map((item, idx) => {
@@ -281,6 +281,11 @@ export default function GalleryShowcase({
                     height: 800,
                     crop: 'fill',
                   }) || item.image_url;
+
+                const isNearActive =
+                  Math.abs(idx - safeIndex) <= 1 ||
+                  (safeIndex === 0 && idx === total - 1) ||
+                  (safeIndex === total - 1 && idx === 0);
 
                 return (
                   <div
@@ -292,6 +297,7 @@ export default function GalleryShowcase({
                       alt={item.image_alt || item.title || 'Mantra Clinic Environment'}
                       fill
                       priority={idx === 0}
+                      loading={idx === 0 || isNearActive ? 'eager' : 'lazy'}
                       unoptimized={true}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                       sizes="(max-width: 1024px) 100vw, 1200px"
@@ -365,7 +371,7 @@ export default function GalleryShowcase({
             {/* Slide Index Pill */}
             {total > 1 && (
               <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-xs font-mono tracking-wider font-semibold border border-white/10">
-                {String(currentIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+                {String(safeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
               </div>
             )}
           </div>
@@ -374,13 +380,13 @@ export default function GalleryShowcase({
           {total > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
               {/* Pagination Dots */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 max-w-full">
                 {filteredItems.map((_, idx) => (
                   <button
                     key={idx}
                     onClick={() => setCurrentIndex(idx)}
                     className={`h-2 rounded-full transition-all duration-300 ${
-                      currentIndex === idx
+                      safeIndex === idx
                         ? 'w-8 bg-[#1B3B2B]'
                         : 'w-2 bg-[#D1C7BA] hover:bg-[#A89E90]'
                     }`}
@@ -404,7 +410,7 @@ export default function GalleryShowcase({
                       key={item.id}
                       onClick={() => setCurrentIndex(idx)}
                       className={`relative flex-shrink-0 w-16 h-11 sm:w-20 sm:h-14 rounded-xl overflow-hidden border-2 transition-all duration-200 ${
-                        currentIndex === idx
+                        safeIndex === idx
                           ? 'border-[#C5A059] ring-2 ring-[#C5A059]/40 scale-105 shadow-md'
                           : 'border-transparent opacity-60 hover:opacity-100'
                       }`}
@@ -414,6 +420,7 @@ export default function GalleryShowcase({
                         src={thumbUrl}
                         alt={item.title || 'Thumbnail'}
                         fill
+                        loading="lazy"
                         unoptimized={true}
                         className="object-cover"
                       />
@@ -454,6 +461,7 @@ export default function GalleryShowcase({
                       src={gridUrl}
                       alt={item.image_alt || item.title || 'Mantra Clinic Photo'}
                       fill
+                      loading={idx < 6 ? 'eager' : 'lazy'}
                       unoptimized={true}
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

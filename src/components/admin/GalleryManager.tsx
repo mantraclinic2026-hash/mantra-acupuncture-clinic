@@ -6,6 +6,7 @@ import { GalleryItem } from '@/lib/types';
 import { upsertGalleryItemAction, deleteGalleryItemAction } from '@/lib/actions/admin';
 import ImageUploader from './ImageUploader';
 import ImageFallback from '@/components/public/ImageFallback';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 interface GalleryManagerProps {
   initialItems: GalleryItem[];
@@ -14,17 +15,20 @@ interface GalleryManagerProps {
 export default function GalleryManager({ initialItems }: GalleryManagerProps) {
   const router = useRouter();
   const [editingItem, setEditingItem] = useState<Partial<GalleryItem> | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<GalleryItem | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [publicId, setPublicId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const MAX_IMAGES = 12;
+  const MAX_IMAGES = 50;
   const isLimitReached = initialItems.length >= MAX_IMAGES;
 
   const startNewItem = () => {
     if (isLimitReached) {
-      alert('Gallery limit of 12 images reached. Please delete an existing image first before adding a new one.');
+      alert(`Gallery limit of ${MAX_IMAGES} images reached. Please delete an existing image first before adding a new one.`);
       return;
     }
     setEditingItem({
@@ -49,7 +53,7 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editingItem?.id && isLimitReached) {
-      setSaveError('Cannot add more than 12 images. Please delete an older photo first.');
+      setSaveError(`Cannot add more than ${MAX_IMAGES} images. Please delete an older photo first.`);
       return;
     }
     setIsSaving(true);
@@ -66,10 +70,18 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this gallery image? This will also remove the image file from Cloudinary to free up storage.')) {
-      await deleteGalleryItemAction(id);
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteGalleryItemAction(itemToDelete.id);
+      setItemToDelete(null);
       router.refresh();
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete gallery photo');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -89,11 +101,11 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
                   : 'bg-[#FAF2EB] text-[#586962] border border-[#E6DFD3]'
               }`}
             >
-              {isLimitReached ? '12/12 Slots Full' : `${MAX_IMAGES - initialItems.length} slots available`}
+              {isLimitReached ? `${MAX_IMAGES}/${MAX_IMAGES} Slots Full` : `${MAX_IMAGES - initialItems.length} slots available`}
             </span>
           </div>
           <p className="text-xs text-[#586962] mt-0.5">
-            Photos of clinic atmosphere and treatment rooms (capped at 12 images to optimize storage).
+            Photos of clinic atmosphere and treatment rooms (capped at {MAX_IMAGES} WebP-compressed images to optimize storage).
           </p>
         </div>
 
@@ -117,23 +129,23 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
             }`}
             title={
               isLimitReached
-                ? 'Gallery limit of 12 images reached. Delete an older photo to add a new one.'
+                ? `Gallery limit of ${MAX_IMAGES} images reached. Delete an older photo to add a new one.`
                 : 'Add a new photo'
             }
           >
             <Plus className="w-4 h-4" />
-            <span>{isLimitReached ? 'Limit Reached (12/12)' : 'Add Gallery Photo'}</span>
+            <span>{isLimitReached ? `Limit Reached (${MAX_IMAGES}/${MAX_IMAGES})` : 'Add Gallery Photo'}</span>
           </button>
         </div>
       </div>
 
-      {/* Storage Alert Banner when 12 images reached */}
+      {/* Storage Alert Banner when 50 images reached */}
       {isLimitReached && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs leading-relaxed">
           <div>
-            <span className="font-bold block text-sm mb-0.5">⚠️ Gallery Limit Reached (12 of 12 Images)</span>
+            <span className="font-bold block text-sm mb-0.5">⚠️ Gallery Limit Reached ({MAX_IMAGES} of {MAX_IMAGES} Images)</span>
             <span>
-              To prevent Cloudinary and Supabase storage overflow, a maximum of 12 photos is allowed. To upload a 13th photo, please delete any older photo below.
+              To prevent Cloudinary and Supabase storage overflow, a maximum of {MAX_IMAGES} photos is allowed. To upload a new photo, please delete any older photo below.
             </span>
           </div>
         </div>
@@ -190,8 +202,11 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
                   <Edit2 className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => handleDelete(item.id)}
-                  className="p-2 rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-red-600 hover:bg-red-50 hover:border-red-200"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setItemToDelete(item);
+                  }}
+                  className="p-2 rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-red-600 hover:bg-red-50 hover:border-red-200 cursor-pointer"
                   aria-label="Delete Gallery Item"
                   title="Delete image (frees 1 slot & cleans Cloudinary storage)"
                 >
@@ -231,8 +246,8 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
               <ImageUploader
                 currentUrl={imageUrl}
                 onUploadSuccess={(url, pid) => {
-                  setImageUrl(url);
-                  if (pid) setPublicId(pid);
+                  setImageUrl(url || null);
+                  setPublicId(pid ?? null);
                 }}
                 label="Gallery Photo File (Cloudinary)"
               />
@@ -314,6 +329,25 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        isOpen={!!itemToDelete}
+        title="Delete Gallery Photo?"
+        description={
+          <>
+            Are you sure you want to delete{' '}
+            <span className="font-bold text-[#1B3B2B]">“{itemToDelete?.title}”</span>? This will
+            permanently remove it from the gallery and delete the image file from Cloudinary.
+          </>
+        }
+        isDeleting={isDeleting}
+        error={deleteError}
+        onCancel={() => {
+          setItemToDelete(null);
+          setDeleteError(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
 
     </div>
   );
