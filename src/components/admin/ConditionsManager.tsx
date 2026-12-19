@@ -261,34 +261,48 @@ export default function ConditionsManager({ initialConditions }: ConditionsManag
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className="p-4 bg-[#EEE4D8] rounded-2xl border border-[#E6DFD3] flex flex-col justify-between gap-3 hover:border-[#C5A059]/40 transition-colors"
+                      className="p-2.5 sm:p-4 bg-[#EEE4D8] rounded-xl sm:rounded-2xl border border-[#E6DFD3] flex flex-col justify-between gap-2 sm:gap-3 hover:border-[#C5A059]/40 transition-colors"
                     >
-                      <div className="flex items-start gap-3">
-                        {/* Thumbnail if present */}
-                        {item.image_url ? (
-                          <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#FAF6F0] border border-[#E6DFD3] shrink-0">
-                            <ImageFallback
-                              src={item.image_url}
-                              alt={item.title}
-                              width={48}
-                              height={48}
-                              aspectRatio="square"
-                              className="w-full h-full"
-                            />
-                          </div>
-                        ) : (
-                          <div className="w-12 h-12 rounded-xl bg-[#FAF6F0] border border-[#E6DFD3] shrink-0 flex items-center justify-center">
-                            <span className="w-2 h-2 rounded-full bg-[#C5A059]" />
-                          </div>
-                        )}
+                      <div className="flex flex-col sm:flex-row items-start gap-2 sm:gap-3">
+                        {/* Top row on mobile: Thumbnail + Status */}
+                        <div className="flex items-center justify-between w-full sm:w-auto gap-2">
+                          {item.image_url ? (
+                            <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl overflow-hidden bg-[#FAF6F0] border border-[#E6DFD3] shrink-0">
+                              <ImageFallback
+                                src={item.image_url}
+                                alt={item.title}
+                                width={48}
+                                height={48}
+                                aspectRatio="square"
+                                className="w-full h-full"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-[#FAF6F0] border border-[#E6DFD3] shrink-0 flex items-center justify-center">
+                              <span className="w-2 h-2 rounded-full bg-[#C5A059]" />
+                            </div>
+                          )}
 
-                        <div className="space-y-0.5 min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-xs text-[#586962] font-mono">/{item.slug}</span>
+                          <div className="sm:hidden">
+                            {item.is_published ? (
+                              <span className="text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded font-semibold">
+                                Live
+                              </span>
+                            ) : (
+                              <span className="text-[9px] bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded font-semibold">
+                                Draft
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-0.5 min-w-0 flex-1 w-full">
+                          <div className="hidden sm:flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-xs text-[#586962] font-mono truncate">/{item.slug}</span>
                             {item.is_published ? (
                               <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.2 rounded font-semibold">
                                 Live
@@ -299,17 +313,17 @@ export default function ConditionsManager({ initialConditions }: ConditionsManag
                               </span>
                             )}
                           </div>
-                          <h4 className="font-serif text-base font-bold text-[#1B3B2B] pt-0.5">
+                          <h4 className="font-serif text-xs sm:text-base font-bold text-[#1B3B2B] leading-snug line-clamp-2 pt-0.5">
                             {item.title}
                           </h4>
-                          <p className="text-xs text-[#586962] line-clamp-2">
+                          <p className="text-[11px] sm:text-xs text-[#586962] line-clamp-2">
                             {item.short_description || 'No description provided.'}
                           </p>
                         </div>
                       </div>
 
                       {/* Footer Actions */}
-                      <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-[#E6DFD3]/80">
+                      <div className="flex items-center justify-end gap-1.5 sm:gap-2 pt-2 border-t border-[#E6DFD3]/80">
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => startEditCondition(item)}
