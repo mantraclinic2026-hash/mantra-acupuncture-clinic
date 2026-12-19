@@ -283,30 +283,30 @@ export default function ConditionsGrid({ conditions, siteSettings }: ConditionsG
                 ))}
               </div>
 
-              {/* MOBILE VIEW (Single Column / Interactive on mobile) */}
+              {/* MOBILE VIEW (Compact 2-Column Product-Style Cards on mobile) */}
               <div className="block sm:hidden relative z-10">
                 {activeMobileTab === 'All' ? (
-                  <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {resolvedCategories.map((cat) => (
                       <button
                         key={cat.key}
                         type="button"
                         onClick={() => setActiveMobileTab(cat.name)}
-                        className="w-full px-3.5 py-3 bg-[#FAF7F2] active:bg-[#EEE4D8] border border-[#E8DFD0] rounded-xl flex items-center justify-between transition-all group"
+                        className="p-3 bg-[#FAF7F2] active:bg-[#EEE4D8] border border-[#E8DFD0] rounded-xl flex flex-col justify-between gap-2.5 text-left transition-all group shadow-2xs"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-full ${cat.badgeBg} flex items-center justify-center shrink-0`}>
+                        <div className="flex items-center justify-between w-full">
+                          <div className={`w-8 h-8 rounded-full ${cat.badgeBg} flex items-center justify-center shrink-0 border border-black/5`}>
                             {cat.renderIcon()}
                           </div>
-                          <span className="text-xs uppercase tracking-wider font-bold text-[#1B3B2B]">
-                            {cat.name}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
                           <span className="text-[10px] font-semibold text-[#8C7E6C] bg-[#EFE7DC] px-2 py-0.5 rounded-full font-mono">
                             {cat.count}
                           </span>
-                          <ChevronRight className="w-4 h-4 text-[#C5A059]" />
+                        </div>
+                        <div className="flex items-end justify-between gap-1 w-full">
+                          <span className="text-[11px] uppercase tracking-wider font-bold text-[#1B3B2B] leading-tight line-clamp-2">
+                            {cat.name}
+                          </span>
+                          <ChevronRight className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
                         </div>
                       </button>
                     ))}
@@ -319,8 +319,8 @@ export default function ConditionsGrid({ conditions, siteSettings }: ConditionsG
                       return (
                         <>
                           <div className="pb-3 border-b border-[#E8DFD0] flex items-center justify-between">
-                            <div className="flex items-center gap-2.5">
-                              <div className={`w-8 h-8 rounded-full ${selected.badgeBg} flex items-center justify-center shrink-0 border border-black/5`}>
+                            <div className="flex items-center gap-2">
+                              <div className={`w-7 h-7 rounded-full ${selected.badgeBg} flex items-center justify-center shrink-0 border border-black/5`}>
                                 {selected.renderIcon()}
                               </div>
                               <span className="text-xs uppercase tracking-widest font-bold text-[#1B3B2B]">
@@ -330,24 +330,28 @@ export default function ConditionsGrid({ conditions, siteSettings }: ConditionsG
                             <button
                               type="button"
                               onClick={() => setActiveMobileTab('All')}
-                              className="text-[11px] font-semibold text-[#C5A059] hover:text-[#1B3B2B] transition-colors"
+                              className="text-[11px] font-semibold text-[#C5A059] hover:text-[#1B3B2B] transition-colors shrink-0"
                             >
                               View All
                             </button>
                           </div>
-                          <ul className="space-y-2.5 pt-2">
+                          <div className="grid grid-cols-2 gap-2.5 pt-1">
                             {selected.items.map((item, idx) => (
-                              <li key={idx} className="flex items-center gap-2.5 text-xs text-[#2C3531]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#C5A059] shrink-0" />
-                                <Link
-                                  href={`/conditions/${item.slug}`}
-                                  className="hover:text-[#C5A059] transition-colors font-medium"
-                                >
+                              <Link
+                                key={idx}
+                                href={`/conditions/${item.slug}`}
+                                className="p-3 bg-[#FAF7F2] active:bg-[#EEE4D8] border border-[#E8DFD0] rounded-xl flex flex-col justify-between gap-2 transition-all hover:border-[#C5A059]/60 shadow-2xs"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="w-2 h-2 rounded-full bg-[#C5A059]" />
+                                  <ChevronRight className="w-3.5 h-3.5 text-[#C5A059]/80" />
+                                </div>
+                                <span className="text-xs font-semibold text-[#1B3B2B] leading-snug line-clamp-2">
                                   {item.title}
-                                </Link>
-                              </li>
+                                </span>
+                              </Link>
                             ))}
-                          </ul>
+                          </div>
                         </>
                       );
                     })()}

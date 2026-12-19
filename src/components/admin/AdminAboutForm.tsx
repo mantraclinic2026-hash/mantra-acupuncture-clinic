@@ -240,11 +240,11 @@ export default function AdminAboutForm({ about, steps }: AdminAboutFormProps) {
       )}
 
       {/* 2. TREATMENT PROCESS STEPS CMS */}
-      <div className="bg-[#EEE4D8] rounded-3xl p-6 sm:p-8 border border-[#E6DFD3] space-y-6">
-        <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-4">
+      <div className="bg-[#EEE4D8] rounded-3xl p-5 sm:p-8 border border-[#E6DFD3] space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6DFD3] pb-4">
           <div>
             <h2 className="font-serif text-xl font-bold text-[#1B3B2B] flex items-center gap-2">
-              <Clock className="w-5 h-5 text-[#C5A059]" />
+              <Clock className="w-5 h-5 text-[#C5A059] shrink-0" />
               <span>Treatment Process Steps ({steps.length})</span>
             </h2>
             <p className="text-xs text-[#586962] mt-0.5">
@@ -264,7 +264,7 @@ export default function AdminAboutForm({ about, steps }: AdminAboutFormProps) {
               });
               setStepError(null);
             }}
-            className="px-4 py-2 rounded-full bg-[#1B3B2B] text-white text-xs font-medium hover:bg-[#12291E] flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full bg-[#1B3B2B] text-white text-xs font-medium hover:bg-[#12291E] flex items-center gap-1.5 self-start sm:self-auto shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Add Step</span>

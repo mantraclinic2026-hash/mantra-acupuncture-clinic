@@ -429,7 +429,7 @@ export default function AdminPractitionerForm({
 
           {/* Direct Photo URL and Preview */}
           <div className="p-4 bg-[#FAF2EB] rounded-2xl border border-[#E6DFD3] space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <label className="block text-xs font-bold uppercase tracking-wider text-[#1B3B2B]">
                 Profile Photo (Optional)
               </label>
@@ -439,7 +439,7 @@ export default function AdminPractitionerForm({
             </div>
 
             {/* Live photo preview: ONLY shows when profileUrl is provided */}
-            <div className="flex items-center gap-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="w-20 h-20 rounded-full ring-3 ring-[#C5A059] overflow-hidden bg-white shrink-0 shadow-sm flex items-center justify-center">
                 {profileUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -484,7 +484,7 @@ export default function AdminPractitionerForm({
             />
           </div>
 
-          <div className="pt-4 flex items-center justify-end gap-3 border-t border-[#E6DFD3]">
+          <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 border-t border-[#E6DFD3]">
             <button
               type="button"
               onClick={() => cancelEdit(true)}

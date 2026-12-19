@@ -50,13 +50,13 @@ export default function FAQsManager({ initialFAQs }: FAQsManagerProps) {
   return (
     <div className="space-y-6">
       
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-bold text-[#1B3B2B]">
           Current FAQs ({initialFAQs.length})
         </h2>
         <button
           onClick={startNewFAQ}
-          className="px-4 py-2 rounded-full bg-[#1B3B2B] text-white text-xs font-medium hover:bg-[#12291E] flex items-center gap-1.5"
+          className="px-4 py-2 rounded-full bg-[#1B3B2B] text-white text-xs font-medium hover:bg-[#12291E] flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Add New FAQ</span>
@@ -101,7 +101,7 @@ export default function FAQsManager({ initialFAQs }: FAQsManagerProps) {
 
       {editingFAQ && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#12291E]/60 backdrop-blur-sm">
-          <div className="bg-[#FAF2EB] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl space-y-6 border border-[#E6DFD3]">
+          <div className="bg-[#FAF2EB] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl space-y-6 border border-[#E6DFD3] max-h-[90vh] overflow-y-auto">
             
             <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-4">
               <h3 className="font-serif text-xl font-bold text-[#1B3B2B]">

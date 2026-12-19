@@ -230,7 +230,7 @@ export default function ImageUploader({
   return (
     <div className="space-y-3">
       {/* Header Label */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
         <label className="block text-xs font-bold uppercase tracking-wider text-[#1B3B2B]">
           {label}
         </label>
@@ -321,8 +321,8 @@ export default function ImageUploader({
 
       {/* ACTIVE IMAGE PREVIEW CARD */}
       {preview && (
-        <div className="flex items-start gap-4 p-3 bg-[#FAF2EB] rounded-2xl border border-[#E6DFD3] shadow-sm">
-          <div className="relative w-36 h-24 rounded-xl overflow-hidden bg-[#FAF6F0] border border-[#E6DFD3] shrink-0 flex items-center justify-center">
+        <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4 p-3 bg-[#FAF2EB] rounded-2xl border border-[#E6DFD3] shadow-sm">
+          <div className="relative w-full sm:w-36 h-36 sm:h-24 rounded-xl overflow-hidden bg-[#FAF6F0] border border-[#E6DFD3] shrink-0 flex items-center justify-center">
             <ImageFallback
               src={preview}
               alt="Uploaded preview"

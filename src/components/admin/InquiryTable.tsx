@@ -71,10 +71,10 @@ export default function InquiryTable({ inquiries }: InquiryTableProps) {
     <div className="space-y-6">
       
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
         <button
           onClick={() => setActiveTab('all')}
-          className={`px-4 py-2 rounded-full text-xs font-bold transition-colors ${
+          className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
             activeTab === 'all' ? 'bg-[#1B3B2B] text-white' : 'bg-[#EEE4D8] text-[#2C3531] hover:bg-[#EAE3D5]'
           }`}
         >
@@ -86,7 +86,7 @@ export default function InquiryTable({ inquiries }: InquiryTableProps) {
             <button
               key={st}
               onClick={() => setActiveTab(st)}
-              className={`px-4 py-2 rounded-full text-xs font-bold capitalize transition-colors ${
+              className={`px-4 py-2 rounded-full text-xs font-bold capitalize whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === st ? 'bg-[#1B3B2B] text-white' : 'bg-[#EEE4D8] text-[#2C3531] hover:bg-[#EAE3D5]'
               }`}
             >
@@ -98,79 +98,145 @@ export default function InquiryTable({ inquiries }: InquiryTableProps) {
 
       {/* Inquiries Table / Cards */}
       {filteredInquiries.length === 0 ? (
-        <div className="p-12 text-center bg-[#EEE4D8] rounded-3xl border border-[#E6DFD3] text-sm text-[#586962]">
+        <div className="p-8 sm:p-12 text-center bg-[#EEE4D8] rounded-3xl border border-[#E6DFD3] text-sm text-[#586962]">
           No inquiries found matching selected status filter.
         </div>
       ) : (
-        <div className="bg-[#EEE4D8] rounded-3xl border border-[#E6DFD3] overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-[#EAE3D5] text-[#1B3B2B] font-bold uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="p-4">Patient Name</th>
-                  <th className="p-4">Phone / Contact</th>
-                  <th className="p-4">Preferred Date</th>
-                  <th className="p-4">Submitted On</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E6DFD3]">
-                {filteredInquiries.map((inq) => (
-                  <tr key={inq.id} className="hover:bg-[#FAF2EB]/60 transition-colors">
-                    <td className="p-4 font-bold text-[#1B3B2B]">
-                      {inq.full_name}
-                      {inq.email && <span className="block text-xs font-normal text-[#586962]">{inq.email}</span>}
-                    </td>
-                    <td className="p-4 text-[#2C3531]">
-                      <a href={`tel:${inq.phone}`} className="hover:underline flex items-center gap-1 font-medium">
-                        <Phone className="w-3.5 h-3.5 text-[#C5A059]" />
-                        {inq.phone}
-                      </a>
-                    </td>
-                    <td className="p-4 text-[#586962]">
-                      {inq.preferred_date ? new Date(inq.preferred_date).toLocaleDateString() : 'Flexible'}
-                    </td>
-                    <td className="p-4 text-[#586962]">
-                      {new Date(inq.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="p-4">
-                      <span className={`inline-block px-2.5 py-1 rounded-md text-[11px] font-bold uppercase ${
-                        inq.status === 'new'
-                          ? 'bg-amber-100 text-amber-800'
-                          : inq.status === 'scheduled'
-                          ? 'bg-blue-100 text-blue-800'
-                          : inq.status === 'completed'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-gray-200 text-gray-800'
-                      }`}>
-                        {inq.status}
-                      </span>
-                    </td>
-                    <td className="p-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => openManageModal(inq)}
-                          className="px-3.5 py-1.5 rounded-xl bg-[#1B3B2B] text-white text-xs font-medium hover:bg-[#12291E] transition-colors"
-                        >
-                          Manage
-                        </button>
-                        <button
-                          onClick={() => setInquiryToDelete(inq)}
-                          title="Delete Inquiry"
-                          className="p-1.5 rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors"
-                          aria-label={`Delete inquiry from ${inq.full_name}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          {/* Mobile Card List (< md) */}
+          <div className="md:hidden space-y-3">
+            {filteredInquiries.map((inq) => (
+              <div
+                key={inq.id}
+                className="bg-[#EEE4D8] rounded-2xl border border-[#E6DFD3] p-4 space-y-3 shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-[#1B3B2B] text-sm truncate">{inq.full_name}</h3>
+                    {inq.email && (
+                      <p className="text-xs text-[#586962] truncate">{inq.email}</p>
+                    )}
+                  </div>
+                  <span
+                    className={`inline-block px-2.5 py-1 rounded-md text-[10px] font-bold uppercase shrink-0 ${
+                      inq.status === 'new'
+                        ? 'bg-amber-100 text-amber-800'
+                        : inq.status === 'scheduled'
+                        ? 'bg-blue-100 text-blue-800'
+                        : inq.status === 'completed'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-gray-200 text-gray-800'
+                    }`}
+                  >
+                    {inq.status}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#2C3531]">
+                  <a href={`tel:${inq.phone}`} className="hover:underline flex items-center gap-1 font-medium">
+                    <Phone className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                    <span>{inq.phone}</span>
+                  </a>
+                  <span className="flex items-center gap-1 text-[#586962]">
+                    <Calendar className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                    <span>{inq.preferred_date ? new Date(inq.preferred_date).toLocaleDateString() : 'Flexible'}</span>
+                  </span>
+                  <span className="text-[11px] text-[#586962]">
+                    Sent: {new Date(inq.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6DFD3]">
+                  <button
+                    onClick={() => openManageModal(inq)}
+                    className="flex-1 py-2 rounded-xl bg-[#1B3B2B] text-white text-xs font-medium hover:bg-[#12291E] transition-colors"
+                  >
+                    Manage Inquiry
+                  </button>
+                  <button
+                    onClick={() => setInquiryToDelete(inq)}
+                    title="Delete Inquiry"
+                    className="p-2 rounded-xl bg-[#FAF2EB] border border-[#E6DFD3] text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors"
+                    aria-label={`Delete inquiry from ${inq.full_name}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className="hidden md:block bg-[#EEE4D8] rounded-3xl border border-[#E6DFD3] overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-[#EAE3D5] text-[#1B3B2B] font-bold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="p-4">Patient Name</th>
+                    <th className="p-4">Phone / Contact</th>
+                    <th className="p-4">Preferred Date</th>
+                    <th className="p-4">Submitted On</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E6DFD3]">
+                  {filteredInquiries.map((inq) => (
+                    <tr key={inq.id} className="hover:bg-[#FAF2EB]/60 transition-colors">
+                      <td className="p-4 font-bold text-[#1B3B2B]">
+                        {inq.full_name}
+                        {inq.email && <span className="block text-xs font-normal text-[#586962]">{inq.email}</span>}
+                      </td>
+                      <td className="p-4 text-[#2C3531]">
+                        <a href={`tel:${inq.phone}`} className="hover:underline flex items-center gap-1 font-medium">
+                          <Phone className="w-3.5 h-3.5 text-[#C5A059]" />
+                          {inq.phone}
+                        </a>
+                      </td>
+                      <td className="p-4 text-[#586962]">
+                        {inq.preferred_date ? new Date(inq.preferred_date).toLocaleDateString() : 'Flexible'}
+                      </td>
+                      <td className="p-4 text-[#586962]">
+                        {new Date(inq.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="p-4">
+                        <span className={`inline-block px-2.5 py-1 rounded-md text-[11px] font-bold uppercase ${
+                          inq.status === 'new'
+                            ? 'bg-amber-100 text-amber-800'
+                            : inq.status === 'scheduled'
+                            ? 'bg-blue-100 text-blue-800'
+                            : inq.status === 'completed'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-gray-200 text-gray-800'
+                        }`}>
+                          {inq.status}
+                        </span>
+                      </td>
+                      <td className="p-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => openManageModal(inq)}
+                            className="px-3.5 py-1.5 rounded-xl bg-[#1B3B2B] text-white text-xs font-medium hover:bg-[#12291E] transition-colors"
+                          >
+                            Manage
+                          </button>
+                          <button
+                            onClick={() => setInquiryToDelete(inq)}
+                            title="Delete Inquiry"
+                            className="p-1.5 rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors"
+                            aria-label={`Delete inquiry from ${inq.full_name}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       {/* Inquiry Detail Modal */}
@@ -256,7 +322,7 @@ export default function InquiryTable({ inquiries }: InquiryTableProps) {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setInquiryToDelete(selectedInquiry)}
