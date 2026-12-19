@@ -88,14 +88,14 @@ export default function AdminHeroForm({ hero }: AdminHeroFormProps) {
         {SuccessToast}
         <div className="bg-[#EEE4D8] rounded-3xl border border-[#E6DFD3] overflow-hidden shadow-xs">
           {/* Card Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-[#E6DFD3] bg-[#FAF2EB]/40">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#E6DFD3] bg-[#FAF2EB]/40">
+            <div className="min-w-0">
               <h2 className="font-serif text-lg font-bold text-[#1B3B2B]">Hero Section Content</h2>
               <p className="text-xs text-[#586962] mt-0.5">Homepage headline, CTAs, and full-width desktop & mobile view banners</p>
             </div>
             <button
               onClick={() => setIsEditing(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF2EB] border border-[#E6DFD3] text-[#1B3B2B] hover:text-[#C5A059] hover:border-[#C5A059] text-xs font-semibold transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF2EB] border border-[#E6DFD3] text-[#1B3B2B] hover:text-[#C5A059] hover:border-[#C5A059] text-xs font-semibold transition-all shrink-0"
               aria-label="Edit Hero"
             >
               <Edit2 className="w-3.5 h-3.5" />

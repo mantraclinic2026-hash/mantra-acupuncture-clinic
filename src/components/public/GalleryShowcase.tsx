@@ -441,7 +441,7 @@ export default function GalleryShowcase({
               All Clinic Photos ({filteredItems.length})
             </h3>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             {filteredItems.map((item, idx) => {
               const gridUrl =
                 getCloudinaryUrl(item.image_url, {
@@ -454,7 +454,7 @@ export default function GalleryShowcase({
                 <div
                   key={item.id}
                   onClick={() => setLightboxIndex(idx)}
-                  className="group relative bg-[#EEE4D8] rounded-2xl overflow-hidden border border-[#E6DFD3] shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer flex flex-col"
+                  className="group relative bg-[#EEE4D8] rounded-xl sm:rounded-2xl overflow-hidden border border-[#E6DFD3] shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer flex flex-col"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#FAF2EB]">
                     <Image
@@ -464,28 +464,28 @@ export default function GalleryShowcase({
                       loading={idx < 6 ? 'eager' : 'lazy'}
                       unoptimized={true}
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
-                      <span className="p-2.5 rounded-full bg-white/90 text-[#1B3B2B] opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300 shadow-md">
-                        <Maximize2 className="w-4 h-4" />
+                      <span className="p-2 sm:p-2.5 rounded-full bg-white/90 text-[#1B3B2B] opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300 shadow-md">
+                        <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
+                  <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-1 sm:space-y-2">
                     <div>
                       {item.category && (
-                        <span className="text-[10px] font-bold tracking-wider uppercase text-[#C5A059] block mb-1">
+                        <span className="text-[9px] sm:text-[10px] font-bold tracking-wider uppercase text-[#C5A059] block mb-0.5 sm:mb-1 truncate">
                           {item.category}
                         </span>
                       )}
-                      <h4 className="font-serif text-base font-bold text-[#1B3B2B] leading-tight group-hover:text-[#C5A059] transition-colors">
+                      <h4 className="font-serif text-xs sm:text-base font-bold text-[#1B3B2B] leading-snug line-clamp-2 group-hover:text-[#C5A059] transition-colors">
                         {item.title}
                       </h4>
                     </div>
                     {item.image_alt && (
-                      <p className="text-xs text-[#586962] line-clamp-2 leading-relaxed">
+                      <p className="text-[11px] sm:text-xs text-[#586962] line-clamp-2 leading-relaxed hidden sm:block">
                         {item.image_alt}
                       </p>
                     )}

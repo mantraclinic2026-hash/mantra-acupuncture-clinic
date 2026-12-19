@@ -90,7 +90,7 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
       
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-serif text-xl font-bold text-[#1B3B2B]">
               Gallery Items ({initialItems.length}/{MAX_IMAGES})
             </h2>
@@ -109,7 +109,7 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <a
             href="/gallery"
             target="_blank"
@@ -156,61 +156,62 @@ export default function GalleryManager({ initialItems }: GalleryManagerProps) {
           No gallery photos uploaded yet. Click &quot;Add Gallery Photo&quot; to upload your first clinic photo.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
           {initialItems.map((item, idx) => (
             <div
               key={item.id}
-              className="bg-[#EEE4D8] rounded-2xl border border-[#E6DFD3] overflow-hidden flex flex-col justify-between shadow-sm"
+              className="bg-[#EEE4D8] rounded-xl sm:rounded-2xl border border-[#E6DFD3] overflow-hidden flex flex-col justify-between shadow-sm"
             >
-              <div className="relative aspect-video">
+              <div className="relative aspect-[4/3] sm:aspect-video">
                 <ImageFallback
                   src={item.image_url}
                   alt={item.image_alt || item.title}
                   width={400}
                   height={225}
                   aspectRatio="video"
+                  className="w-full h-full"
                 />
               </div>
 
-              <div className="p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold text-[#C5A059] bg-[#FAF2EB] px-2 py-0.5 rounded border border-[#E6DFD3]">
+              <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2 flex-1">
+                <div className="flex items-center justify-between gap-1 flex-wrap">
+                  <span className="text-[9px] sm:text-[10px] uppercase font-bold text-[#C5A059] bg-[#FAF2EB] px-1.5 sm:px-2 py-0.5 rounded border border-[#E6DFD3] truncate max-w-full">
                     {item.category || 'Clinic'}
                   </span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-mono text-[#586962] bg-[#FAF2EB] px-1.5 py-0.5 rounded border border-[#E6DFD3]">
-                      Slot {idx + 1}/{MAX_IMAGES}
+                  <div className="flex items-center gap-1">
+                    <span className="text-[9px] sm:text-[10px] font-mono text-[#586962] bg-[#FAF2EB] px-1.5 py-0.5 rounded border border-[#E6DFD3]">
+                      {idx + 1}/{MAX_IMAGES}
                     </span>
                     {!item.is_published && (
-                      <span className="text-[10px] bg-gray-200 text-gray-700 px-2 py-0.5 rounded font-bold">
+                      <span className="text-[9px] sm:text-[10px] bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded font-bold">
                         Hidden
                       </span>
                     )}
                   </div>
                 </div>
-                <h3 className="font-bold text-[#1B3B2B] text-sm">{item.title}</h3>
-                {item.image_alt && <p className="text-xs text-[#586962] italic">Alt: {item.image_alt}</p>}
+                <h3 className="font-bold text-[#1B3B2B] text-xs sm:text-sm leading-snug line-clamp-2">{item.title}</h3>
+                {item.image_alt && <p className="text-[11px] sm:text-xs text-[#586962] italic line-clamp-1 hidden sm:block">Alt: {item.image_alt}</p>}
               </div>
 
-              <div className="p-3 bg-[#FAF2EB] border-t border-[#E6DFD3] flex items-center justify-end gap-2">
+              <div className="p-2 sm:p-3 bg-[#FAF2EB] border-t border-[#E6DFD3] flex items-center justify-end gap-1.5 sm:gap-2">
                 <button
                   onClick={() => startEditItem(item)}
-                  className="p-2 rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-[#1B3B2B] hover:text-[#C5A059]"
+                  className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-[#1B3B2B] hover:text-[#C5A059]"
                   aria-label="Edit Gallery Item"
                   title="Edit details"
                 >
-                  <Edit2 className="w-4 h-4" />
+                  <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
                 <button
                   onClick={() => {
                     setDeleteError(null);
                     setItemToDelete(item);
                   }}
-                  className="p-2 rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-red-600 hover:bg-red-50 hover:border-red-200 cursor-pointer"
+                  className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-[#EEE4D8] border border-[#E6DFD3] text-red-600 hover:bg-red-50 hover:border-red-200 cursor-pointer"
                   aria-label="Delete Gallery Item"
                   title="Delete image (frees 1 slot & cleans Cloudinary storage)"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
               </div>
             </div>
